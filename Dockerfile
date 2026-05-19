@@ -13,12 +13,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# 5. Install optimized light versions of PyTorch (CPU-only for universal server deployment), Flask, and Pillow
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir \
-    torch torchvision --index-url https://download.pytorch.org/whl/cpu \
-    Flask \
-    Pillow
+# 5. Install optimized light versions of PyTorch (CPU-only), Flask, and Pillow sequentially
+RUN pip install --no-cache-dir --upgrade pip
+
+# We split these into separate runs so the server doesn't run out of RAM
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir torchvision --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir Flask Pillow
 
 # 6. Copy our model files and Python server script into the container work directory
 COPY landscape_resnet50.pth /app/
