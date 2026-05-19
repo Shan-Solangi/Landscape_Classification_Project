@@ -1,0 +1,2 @@
+# Landscape_Classification_Project
+AI_Project
