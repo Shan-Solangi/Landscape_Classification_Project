@@ -41,6 +41,90 @@ transform = transforms.Compose([
     transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
 ])
 
+# Embedded clean HTML/JavaScript UI Template for the Browser View
+HTML_FRONTEND = """
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Landscape Classifier</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 500px; margin: 60px auto; padding: 20px; background-color: #f4f6f9; text-align: center; }
+        .card { background: white; padding: 35px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        h2 { color: #2c3e50; margin-bottom: 5px; }
+        p { color: #7f8c8d; font-size: 14px; margin-bottom: 25px; }
+        .upload-area { border: 2px dashed #3498db; padding: 30px; border-radius: 8px; background: #fbfcfd; cursor: pointer; margin-bottom: 20px; transition: background 0.2s; }
+        .upload-area:hover { background: #f2f8fc; }
+        input[type="file"] { display: none; }
+        label { color: #3498db; font-weight: bold; cursor: pointer; display: block; }
+        .btn { background: #2ecc71; color: white; border: none; padding: 14px 20px; font-size: 16px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; transition: background 0.2s; }
+        .btn:hover { background: #27ae60; }
+        #result { margin-top: 25px; padding: 15px; border-radius: 6px; display: none; font-size: 18px; font-weight: bold; }
+        .success { background: #e8f8f5; color: #117a65; border: 1px solid #a3e4d7; }
+        .error { background: #fdedec; color: #922b21; border: 1px solid #f5b7b1; }
+        #file-name { margin-top: 10px; font-size: 13px; color: #555; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🖼️ Landscape Classifier</h2>
+        <p>Upload a photo to test your fine-tuned ResNet50 model</p>
+        
+        <form id="uploadForm">
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <label id="uploadLabel">📁 Click to browse image file</label>
+                <input type="file" id="fileInput" name="file" accept="image/*" required onchange="showFileName(this)">
+                <div id="file-name"></div>
+            </div>
+            <button type="submit" class="btn">Predict Landscape Type</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function showFileName(input) {
+            const name = input.files[0] ? input.files[0].name : "";
+            document.getElementById('file-name').innerText = name ? "Selected: " + name : "";
+        }
+
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files[0]) return;
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'success';
+            resultDiv.style.color = '#117a65';
+            resultDiv.innerText = '🧠 Running inference model...';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    resultDiv.className = 'success';
+                    resultDiv.innerHTML = `Prediction: <span style="font-size: 22px; color: #196f3d;">${data.prediction}</span>`;
+                } else {
+                    resultDiv.className = 'error';
+                    resultDiv.innerText = 'Error: ' + (data.error || 'Unknown classification issue');
+                }
+            } catch (err) {
+                resultDiv.className = 'error';
+                resultDiv.innerText = 'Failed to process response from the container backend.';
+            }
+        });
+    </script>
+</body>
+</html>
+"""
+
 # 4. API Endpoints
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -78,11 +162,8 @@ def predict():
 
 @app.route('/', methods=['GET'])
 def index():
-    return jsonify({
-        'message': 'Landscape Classification Flask API is running!',
-        'endpoint': '/predict',
-        'method': 'POST (requires an image file attached as \"file\")'
-    })
+    # Returns the beautiful visual web interface directly to your browser layout
+    return HTML_FRONTEND
 
 if __name__ == '__main__':
     # Run server on port 5000, exposed globally (0.0.0.0) for easy container access later
